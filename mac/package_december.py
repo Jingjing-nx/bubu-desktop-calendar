@@ -9,8 +9,9 @@ import tempfile
 
 MAC = Path(__file__).resolve().parent
 APP = "卜卜万年历（2026.12版）"
-VERSION = "0.5.8"
-BUILD = "18"
+VERSION = "0.5.11"
+BUILD = "21"
+APP_ICON = MAC.parent / "素材/卜卜万年历.icns"
 
 
 def resource_names():
@@ -36,7 +37,7 @@ def check_resources(resources):
 
 def build_mac(source_resources, output):
     output.mkdir(parents=True, exist_ok=True)
-    target = output / f"{APP}-Mac.dmg"
+    target = output / f"{APP}-Mac-v{VERSION}.dmg"
     with tempfile.TemporaryDirectory(prefix="bubu-december-", dir=output) as temp:
         root = Path(temp)
         volume = root / "volume"
@@ -46,7 +47,8 @@ def build_mac(source_resources, output):
         for name in sorted(resource_names()):
             destination = resources / name
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source_resources / name, destination)
+            source = APP_ICON if name == "Calendar.icns" else source_resources / name
+            shutil.copyfile(source, destination)
         check_resources(resources)
 
         binaries = contents / "MacOS"

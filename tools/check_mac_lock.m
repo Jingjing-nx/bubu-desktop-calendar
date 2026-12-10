@@ -46,15 +46,30 @@ static void IsolateSystem(void) {
             if (!delayReadback) reported[key]=url;
             return YES;
         }));
-    IMP hidden=imp_implementationWithBlock(^(NSWindow *window) {});
-    class_addMethod(PaperWindow.class,@selector(orderFrontRegardless),hidden,"v@:");
-    class_addMethod(LeafPanel.class,@selector(orderFrontRegardless),hidden,"v@:");
+    // Keep all test surfaces off the real desktop while retaining AppKit's ordered/hidden semantics.
+    for(Class cls in @[PaperWindow.class,LeafPanel.class]) {
+        SEL show=@selector(orderFrontRegardless),hide=@selector(orderOut:),visible=@selector(isVisible);
+        class_addMethod(cls,show,imp_implementationWithBlock(^(NSWindow *w){objc_setAssociatedObject(w,show,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}),method_getTypeEncoding(class_getInstanceMethod(NSWindow.class,show)));
+        class_addMethod(cls,hide,imp_implementationWithBlock(^(NSWindow *w,id sender){objc_setAssociatedObject(w,show,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}),method_getTypeEncoding(class_getInstanceMethod(NSWindow.class,hide)));
+        class_addMethod(cls,visible,imp_implementationWithBlock(^BOOL(NSWindow *w){return objc_getAssociatedObject(w,show)!=nil;}),method_getTypeEncoding(class_getInstanceMethod(NSWindow.class,visible)));
+    }
 }
 
 @interface LockCheckApp : App @end
 @implementation LockCheckApp
 - (void)show:(id)sender {}
 @end
+
+static NSButton *NavigationButton(App *app,int action) {
+    for(AlmanacPanel *p in app.datePanels.allValues)for(NSView *v in p.contentView.subviews)
+        if([v isKindOfClass:AlmanacButton.class] && v.tag==action)return (NSButton *)v;
+    return nil;
+}
+
+static void TapDate(App *app,int action) {
+    NSButton *b=NavigationButton(app,action);Check(b && b.enabled,"enabled native date target exists");
+    [b performClick:nil];
+}
 
 static BOOL EveryScreenHas(NSDictionary *files, NSString *day) {
     for (NSScreen *screen in NSScreen.screens) {
@@ -140,7 +155,68 @@ int main(int argc, char **argv) { @autoreleasepool {
     for (NSURL *file in reported.allValues)
         Check([file.URLByResolvingSymlinksInPath.path isEqual:originalPhoto.URLByResolvingSymlinksInPath.path],
               "the original background was restored");
+    // A failure on either display must not hold yesterday's desktop on both.
+    now=Local(8,23,58);
+    [prefs setBool:YES forKey:@"explained"];
+    for (NSButton *button in app.choices)
+        button.state=(button.tag & (DesktopContent|LockContent)) ? NSControlStateValueOn : NSControlStateValueOff;
+    rejectDisplay=DisplayKey(NSScreen.screens.lastObject);
+    [app apply:nil];
+    Check(app.running && [prefs integerForKey:@"selection"]==(DesktopContent|LockContent) && !app.lastDay,
+          "first partial apply retains and arms both requested channels");
+    for (NSScreen *screen in NSScreen.screens)
+        Check([app.layers[DisplayKey(screen)].source isEqual:eight],"desktop applied even during first lock failure");
+    NSDictionary *windows=[app.layers copy];
+    now=Local(9,0,2); [app clockChanged:nil];
+    for (NSScreen *screen in NSScreen.screens) {
+        NSString *key=DisplayKey(screen);
+        Check([app.layers[key].source isEqual:nine] && app.layers[key]==windows[key],
+              "each desktop advances in place even when a lock write fails");
+        if (![key isEqual:rejectDisplay]) Check([reported[key] isEqual:LockFrameURL(nine,LockFrameSize(screen))],
+                                                "other displays can apply their locks independently");
+    }
+    sent=writes; [app refresh:nil];
+    Check(writes==sent,"only the failing screen retries");
+    rejectDisplay=nil; [app refresh:nil];
+    Check(EveryScreenHas(reported,nine) && [app.lastDay isEqual:nine],"failed screen catches up");
+    sent=writes;TapDate(app,18);Check(app.browse.selected==18,"month click selects the 18th");
+    for(PaperWindow *layer in app.layers.allValues)Check(((PictureView *)layer.contentView).browsedLeaf==LeafPicture(@"2026-12-18"),"each desktop displays the selected printed leaf");
+    TapDate(app,NavPrevious);Check(app.browse.selected==17,"previous");TapDate(app,NavNext);Check(app.browse.selected==18,"next");
+    TapDate(app,31);Check(!NavigationButton(app,NavNext).enabled,"end of December");TapDate(app,1);Check(!NavigationButton(app,NavPrevious).enabled,"start of December");
+    TapDate(app,NavToday);Check(app.browse.selected==9 && !NavigationButton(app,NavToday),"return to today");
+    TapDate(app,20);[app refresh:nil];Check(app.browse.selected==20 && writes==sent && EveryScreenHas(reported,nine),"same-day checks preserve browsing and lock");
+    now=Local(10,0,1);[app clockChanged:nil];Check(app.browse.selected==10 && EveryScreenHas(reported,@"2026-12-10"),"midnight resets a manual selection");
+    now=Local(9,12,0);[app clockChanged:nil];
+    NSURL *alternative=ArtURL(@"scenes",@"1-0");
+    for (NSScreen *screen in NSScreen.screens) reported[DisplayKey(screen)]=alternative;
+    [app refresh:nil];
+    Check(EveryScreenHas(reported,nine),"a foreign wallpaper after success is detected and repaired");
+    NSURL *missing=LockFrameURL(nine,LockFrameSize(NSScreen.mainScreen));
+    Check([NSFileManager.defaultManager removeItemAtURL:missing error:nil],"remove scratch cached frame");
+    [app refresh:nil];
+    Check([missing checkResourceIsReachableAndReturnError:nil] && [app.lastDay isEqual:nine],
+          "a purged frame is regenerated even when the system still reports its path");
+    [app stop:nil];
+    for (NSScreen *screen in NSScreen.screens)
+        Check([reported[DisplayKey(screen)].URLByResolvingSymlinksInPath.path isEqual:alternative.URLByResolvingSymlinksInPath.path],
+              "stop restores the latest user-selected background");
+    [prefs setInteger:LockContent forKey:@"selection"];
+    [prefs setBool:YES forKey:@"loginChoice"]; [prefs setBool:NO forKey:@"resumeDaily"];
+    LockCheckApp *reopened=[LockCheckApp new];
+    [reopened applicationDidFinishLaunching:[NSNotification notificationWithName:NSApplicationDidFinishLaunchingNotification object:NSApp]];
+    Check(reopened.running && [prefs boolForKey:@"resumeDaily"],"manual launch repairs a previously unavailable login path");
+    NSURL *agent=[scratch URLByAppendingPathComponent:@"LaunchAgents/local.wallcalendar.sample2027.daily.plist"];
+    Check([[[NSDictionary dictionaryWithContentsOfURL:agent][@"ProgramArguments"] firstObject] isEqual:NSBundle.mainBundle.executablePath],
+          "login item targets the current application location");
+    [reopened stop:nil];
+    for(NSButton *button in reopened.choices)button.state=button.tag==CalendarContent?NSControlStateValueOn:NSControlStateValueOff;
+    [reopened apply:nil];NSRect saved=reopened.leafPanel.frame;sent=writes;
+    TapDate(reopened,NavPicker);TapDate(reopened,22);TapDate(reopened,NavPrevious);
+    Check(reopened.browse.selected==21 && ((LeafView *)reopened.leafPanel.contentView).browsedLeaf==LeafPicture(@"2026-12-21"),"independent month and arrows select the artwork");
+    Check(NSEqualRects(saved,reopened.leafPanel.frame) && !reopened.datePickerOpen && writes==sent,"browsing keeps placement and personal wallpaper");
+    TapDate(reopened,NavToday);Check(!((LeafView *)reopened.leafPanel.contentView).browsedLeaf,"independent leaf returns to today");
+    [reopened stop:nil];Check(!reopened.datePanels.count,"stop removes clickable surfaces");
     [prefs removePersistentDomainForName:NSBundle.mainBundle.bundleIdentifier];
-    puts("PASS: December bounds, midnight 8->9, relaunch, wake, delayed writes, December 31 expiry and restore.");
+    puts("PASS: December bounds, midnight 8->9, relaunch, wake, delayed writes, December 31 expiry and restore; independent channels, first failure, foreign background and in-place retries.");
     return 0;
 } }

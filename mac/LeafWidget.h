@@ -23,6 +23,8 @@ static NSRect LeafNSRect(LeafBox r) { return NSMakeRect(r.x,-r.y-r.h,r.w,r.h); }
 
 @interface LeafView : NSView
 @property(strong) NSImage *leaf;
+@property(copy) NSString *sourceDay;
+@property(strong) NSImage *browsedLeaf;
 @property(strong) NSTrackingArea *area;
 @property(strong) NSScreen *dragScreen;
 @property NSPoint startPointer;
@@ -48,7 +50,7 @@ static NSRect LeafNSRect(LeafBox r) { return NSMakeRect(r.x,-r.y-r.h,r.w,r.h); }
 - (void)drawRect:(NSRect)dirty {
     NSRect r=self.bounds;
     NSGraphicsContext.currentContext.imageInterpolation=NSImageInterpolationHigh;
-    [self.leaf drawInRect:r fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
+    [(self.browsedLeaf ?: self.leaf) drawInRect:r fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:nil];
     if (self.hovered || self.dragging) {
         for (NSInteger i=0; i<4; ++i) {
             CGFloat x=i&1?NSMaxX(r)-4:4, y=i&2?NSMaxY(r)-4:4;

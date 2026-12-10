@@ -6,6 +6,7 @@
 #include "../shared/lock_scene.h"
 
 #include "../shared/display_selection.h"
+#include "../shared/date_navigation.h"
 
 static NSString *const SnapshotKey = @"OriginalDesktopByDisplay";
 static NSString *const DateRangeMessage = @"本版收录 2026 年 12 月 1 日至 31 日。当前电脑日期超出范围，已暂停翻页。";
@@ -122,6 +123,7 @@ static NSString *DisplayKey(NSScreen *screen) {
 }
 
 #include "LeafWidget.h"
+#include "CalendarNavigation.h"
 
 static BOOL SingleStill(NSURL *url) {
     if (!url.isFileURL) return NO;
@@ -169,6 +171,7 @@ static NSImage *DesktopPreview(NSString *day,NSScreen *screen) {
 
 @interface PictureView : NSView
 @property (strong) NSImage *picture;
+@property (strong) NSImage *browsedLeaf;
 @property (copy) NSDictionary *options;
 @property BOOL calendarDesktop;
 @end
@@ -181,7 +184,14 @@ static NSImage *DesktopPreview(NSString *day,NSScreen *screen) {
 @implementation PictureView
 - (void)drawRect:(NSRect)dirtyRect {
     if (self.calendarDesktop) {
-        DrawDesktopPaper(self.picture,self.bounds,[self convertRectToBacking:self.bounds].size);
+        NSSize pixels=[self convertRectToBacking:self.bounds].size;
+        DrawDesktopPaper(self.picture,self.bounds,pixels);
+        if (self.browsedLeaf && pixels.width>0 && pixels.height>0) {
+            PaperLayout layout=LayoutDesktopPaper((int)round(pixels.width),(int)round(pixels.height));
+            LeafBox r=CalendarTile(&layout,DesktopLeafIndex);CGFloat dx=NSWidth(self.bounds)/pixels.width,dy=NSHeight(self.bounds)/pixels.height;
+            NSRect dest=NSMakeRect(r.x*dx,NSHeight(self.bounds)-(r.y+r.h)*dy,r.w*dx,r.h*dy);
+            [self.browsedLeaf drawInRect:dest fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1];
+        }
         return;
     }
     NSColor *bg = self.options[NSWorkspaceDesktopImageFillColorKey] ?: [NSColor colorWithSRGBRed:.08 green:.09 blue:.10 alpha:1];
@@ -195,7 +205,9 @@ static NSImage *DesktopPreview(NSString *day,NSScreen *screen) {
 }
 @end
 
-@interface PaperWindow : NSWindow @end
+@interface PaperWindow : NSWindow
+@property (copy) NSString *source;
+@end
 @implementation PaperWindow
 - (BOOL)canBecomeKeyWindow { return NO; }
 - (BOOL)canBecomeMainWindow { return NO; }
@@ -380,7 +392,10 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
 @property (strong) NSArray<NSImageView *> *previews;
 @property (strong) NSButton *applyButton;
 @property (strong) LeafPanel *leafPanel;
-@property (strong) NSArray<NSWindow *> *layers;
+@property CalendarBrowse browse;
+@property BOOL datePickerOpen, navigationQueued;
+@property (strong) NSMutableDictionary<NSString *,AlmanacPanel *> *datePanels;
+@property (strong) NSMutableDictionary<NSString *,PaperWindow *> *layers;
 @property (strong) NSStatusItem *item;
 @property (strong) NSMutableDictionary *originals;
 @property (copy) NSString *lastDay;
@@ -388,10 +403,75 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
 @property (strong) NSTimer *midnightTimer;
 @property (copy) NSString *previewDay;
 @property NSInteger runningSelection;
-@property BOOL running, hasScreenRefresh, uninstalling;
+@property BOOL running, hasScreenRefresh, resubmitLock, loginSaveFailed, uninstalling;
 @end
 
 @implementation App
+- (void)clearDatePanels {
+    for (NSPanel *p in self.datePanels.allValues) [p orderOut:nil];
+    [self.datePanels removeAllObjects];self.browse=(CalendarBrowse){0,0};self.datePickerOpen=NO;
+    ((LeafView *)self.leafPanel.contentView).browsedLeaf=nil;
+    for (PaperWindow *p in self.layers.allValues) {
+        PictureView *v=(PictureView *)p.contentView;if(v.browsedLeaf){v.browsedLeaf=nil;v.needsDisplay=YES;}
+    }
+}
+- (void)updateDatePanels {
+    self.navigationQueued=NO;
+    NSString *day=TodayKey();
+    BOOL widget=(self.runningSelection & CalendarContent)!=0, fixed=(self.runningSelection & DesktopContent)!=0;
+    if(!self.running || self.uninstalling || (!widget && !fixed) || !IsEditionDay(day)){[self clearDatePanels];return;}
+    CalendarBrowse state=self.browse;int today=[[day substringFromIndex:8] intValue];
+    if(state.today!=today || !widget) self.datePickerOpen=NO;
+    CalendarSetToday(&state,today);self.browse=state;
+    BOOL manual=state.selected!=state.today;
+    NSImage *selected=manual?LeafPicture([NSString stringWithFormat:@"2026-12-%02d",state.selected]):nil;
+    if(!self.datePanels)self.datePanels=[NSMutableDictionary dictionary];
+    NSMutableSet *used=[NSMutableSet set];
+    LeafView *leaf=(LeafView *)self.leafPanel.contentView;
+    if(leaf.browsedLeaf!=selected){leaf.browsedLeaf=selected;leaf.needsDisplay=YES;}
+    if(widget && leaf){NSString *title=[NSString stringWithFormat:@"2026-12-%02d · 卜卜桌面万年历",state.selected];
+        self.leafPanel.title=title;leaf.accessibilityLabel=[title stringByAppendingString:@"，点两侧圆箭头翻页，拖动历页移动，拖动四角缩放"];}
+    for(NSScreen *screen in NSScreen.screens) {
+        NSString *key=DisplayKey(screen);PictureView *view=(PictureView *)self.layers[key].contentView;
+        if(view.browsedLeaf!=selected){view.browsedLeaf=fixed?selected:nil;view.needsDisplay=YES;}
+        LeafBox safe=LeafScreenBox(screen.visibleFrame),paper={0,0,0,0},month={0,0,0,0};
+        if(widget) {
+            if(!self.leafPanel.visible || ![DisplayKey(self.leafPanel.screen ?: NSScreen.mainScreen) isEqual:key])continue;
+            paper=LeafScreenBox(self.leafPanel.frame);month=CalendarPopup(paper,safe,1);
+        } else {
+            if(!view.calendarDesktop || !self.layers[key].visible)continue;
+            LeafBox frame=LeafScreenBox(screen.frame);NSSize pixels=[view convertRectToBacking:view.bounds].size;
+            if(pixels.width<=0 || pixels.height<=0)continue;
+            PaperLayout layout=LayoutDesktopPaper((int)round(pixels.width),(int)round(pixels.height));
+            LeafBox tiles[2]={CalendarTile(&layout,DesktopLeafIndex),CalendarTile(&layout,1)};
+            for(int i=0;i<2;i++){tiles[i].x=frame.x+tiles[i].x*frame.w/pixels.width;tiles[i].w*=frame.w/pixels.width;
+                tiles[i].y=frame.y+tiles[i].y*frame.h/pixels.height;tiles[i].h*=frame.h/pixels.height;}
+            paper=tiles[0];month=tiles[1];
+        }
+        const int roles[]={NavPrevious,NavNext,NavToday,NavPicker,NavMonth};
+        for(unsigned i=0;i<sizeof roles/sizeof roles[0];++i){int role=roles[i];
+            if((role==NavPicker && !widget)||(role==NavToday && !manual)||(role==NavMonth && widget && !self.datePickerOpen))continue;
+            NSString *slot=[NSString stringWithFormat:@"%@-%d-%d",key,role,widget];
+            LeafBox box=role==NavMonth?month:CalendarButton(paper,safe,1,role,widget,manual);
+            PlaceDatePanel(self.datePanels,used,slot,role,box,state,widget&&role==NavMonth,
+                widget&&role==NavMonth?NavigationMonth(day):nil,self,@selector(browseDate:));
+        }
+    }
+    for(NSString *key in self.datePanels.allKeys)if(![used containsObject:key]){[self.datePanels[key] orderOut:nil];[self.datePanels removeObjectForKey:key];}
+}
+- (void)browseDate:(NSButton *)sender {
+    if(!self.running || !IsEditionDay(TodayKey())){[self refresh:nil];return;}
+    CalendarBrowse state=self.browse;int today=[[TodayKey() substringFromIndex:8] intValue];
+    if(state.today!=today){[self refresh:nil];return;}
+    if(sender.tag==NavPicker)self.datePickerOpen=!self.datePickerOpen;
+    else { int next=CalendarTarget(state,(int)sender.tag);if(!next)return;
+        state.selected=next; self.browse=state;self.datePickerOpen=NO; }
+    [self updateDatePanels];
+}
+- (void)leafFrameChanged:(NSNotification *)note {
+    if(note.object!=self.leafPanel || self.navigationQueued || !self.running)return;
+    self.navigationQueued=YES;[self performSelector:@selector(updateDatePanels) withObject:nil afterDelay:0 inModes:@[NSRunLoopCommonModes]];
+}
 - (void)hideLeaf {
     [self.leafPanel orderOut:nil]; self.leafPanel=nil;
 }
@@ -400,7 +480,7 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     LeafView *view=(LeafView *)self.leafPanel.contentView;
     self.leafPanel.title=[NSString stringWithFormat:@"%@ · 卜卜桌面万年历",day];
     view.accessibilityLabel=[NSString stringWithFormat:@"%@ 的卜卜万年历，拖动中间可以换位置，拖动一个角可以放大或缩小",day];
-    view.leaf=leaf; [view placeOnSavedScreen]; view.needsDisplay=YES;
+    view.sourceDay=day;view.leaf=leaf; [view placeOnSavedScreen]; view.needsDisplay=YES;
     if (!self.leafPanel.visible) [self.leafPanel orderFrontRegardless];
 }
 - (void)storeOriginals {
@@ -429,63 +509,89 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
 }
 - (BOOL)restore {
     BOOL ok=[self restoreConnected];
-    for (NSWindow *w in self.layers) [w orderOut:nil];
-    self.layers = @[];
+    for (NSWindow *w in self.layers.allValues) [w orderOut:nil];
+    [self.layers removeAllObjects];
     return ok && self.originals.count == 0;
+}
+- (void)showLayerForScreen:(NSScreen *)screen image:(NSImage *)image options:(NSDictionary *)options
+                    source:(NSString *)source desktop:(BOOL)desktop {
+    NSString *key=DisplayKey(screen);
+    PaperWindow *layer=self.layers[key];
+    if (!layer) {
+        layer=(PaperWindow *)DesktopLayer(screen,image,options,desktop);
+        layer.source=source;
+        self.layers[key]=layer;
+    } else {
+        PictureView *view=(PictureView *)layer.contentView;
+        if (![layer.source isEqual:source] || ![view.options isEqual:options]) {
+            view.picture=image; view.options=options; view.calendarDesktop=desktop;
+            layer.source=source; view.needsDisplay=YES;
+        }
+        if (!NSEqualRects(layer.frame,screen.frame)) [layer setFrame:screen.frame display:YES];
+    }
+    if (!layer.visible) [layer orderFrontRegardless];
+}
+- (NSString *)applyLockForScreen:(NSScreen *)screen day:(NSString *)day showOriginal:(BOOL)showOriginal {
+    NSWorkspace *ws=NSWorkspace.sharedWorkspace;
+    NSString *key=DisplayKey(screen);
+    NSURL *current=[ws desktopImageURLForScreen:screen];
+    NSDictionary *record=self.originals[key];
+    if (!record || (current && !IsOurFrame(current))) {
+        if (IsOurFrame(current) || !SingleStill(current))
+            return @"锁屏等待更新。请先在系统设置中为这块屏幕选择一张静态照片。";
+        NSDictionary *options=[ws desktopImageOptionsForScreen:screen] ?: @{};
+        NSData *data=[NSKeyedArchiver archivedDataWithRootObject:options requiringSecureCoding:YES error:nil];
+        if (!data) return @"暂时无法保存原壁纸设置，锁屏稍后再试。";
+        if (![record[@"path"] isEqual:current.path] || ![SavedOptions(record) isEqual:options]) {
+            record=@{@"path":current.path, @"options":data};
+            self.originals[key]=record;
+            [self storeOriginals]; // Preserve the restore point before asking the system to change this display.
+        }
+    }
+    if (showOriginal) {
+        PaperWindow *layer=self.layers[key];
+        NSString *path=record[@"path"];
+        NSImage *photo=[layer.source isEqual:path] ? ((PictureView *)layer.contentView).picture :
+            [[NSImage alloc] initWithContentsOfFile:path];
+        NSDictionary *options=SavedOptions(record);
+        if (!photo || !options) return @"暂时无法读取原桌面照片，锁屏稍后再试。";
+        [self showLayerForScreen:screen image:photo options:options source:path desktop:NO];
+    }
+    NSURL *expected=LockFrameURL(day,LockFrameSize(screen));
+    if (!self.resubmitLock && [current.URLByResolvingSymlinksInPath.path isEqual:expected.URLByResolvingSymlinksInPath.path]
+        && [expected checkResourceIsReachableAndReturnError:nil]) return nil;
+    NSURL *frame=LockFrame(screen,day);
+    if (!frame) return @"暂时无法生成锁屏图片，请检查可用磁盘空间。";
+    NSError *error=nil;
+    if (![ws setDesktopImageURL:frame forScreen:screen
+            options:@{NSWorkspaceDesktopImageScalingKey:@(NSImageScaleProportionallyUpOrDown),
+                      NSWorkspaceDesktopImageAllowClippingKey:@NO} error:&error])
+        return error.localizedDescription ?: @"系统暂未接受锁屏图片，稍后会再试。";
+    return nil;
 }
 - (NSString *)applyWallpapers:(NSInteger)selection day:(NSString *)day {
     BOOL desktop=(selection & DesktopContent)!=0, lock=(selection & LockContent)!=0;
-    NSImage *a = desktop ? DesktopPicture(day) : nil;
-    if (desktop && !a) return @"未能读取今天的桌面壁纸。";
-    NSWorkspace *ws = NSWorkspace.sharedWorkspace;
-    NSMutableArray *next = [NSMutableArray array], *frames = [NSMutableArray array];
-    NSMutableDictionary *backup = [self.originals mutableCopy];
-    NSArray<NSScreen *> *screens = NSScreen.screens;
-    if (!screens.count) return @"请连接显示器后重试。";
+    NSImage *paper=desktop ? DesktopPicture(day) : nil;
+    NSString *failure=(desktop && !paper) ? @"暂时无法读取今天的桌面壁纸。" : nil;
+    NSArray<NSScreen *> *screens=NSScreen.screens;
+    if (!screens.count) return @"正在等待显示器连接。";
+    if (!self.layers) self.layers=[NSMutableDictionary dictionary];
+    NSMutableSet *disconnected=[NSMutableSet setWithArray:self.layers.allKeys];
     for (NSScreen *screen in screens) {
-        NSString *key = DisplayKey(screen);
-        NSImage *visible = a; NSDictionary *options = @{};
+        NSString *key=DisplayKey(screen);
+        [disconnected removeObject:key];
+        if (paper) [self showLayerForScreen:screen image:paper options:@{} source:day desktop:YES];
         if (lock) {
-            NSURL *current = [ws desktopImageURLForScreen:screen];
-            BOOL ours = IsOurFrame(current);
-            // On wake the wallpaper service may not answer yet. Preserve the existing backup.
-            if (!backup[key] || (current && !ours)) {
-                if (ours || !SingleStill(current)) return @"此屏幕的原壁纸无法按静态原图还原。请先在系统设置中选一张静态照片，再试锁屏。";
-                NSDictionary *oldOptions = [ws desktopImageOptionsForScreen:screen] ?: @{};
-                NSData *data = [NSKeyedArchiver archivedDataWithRootObject:oldOptions requiringSecureCoding:YES error:nil];
-                if (!data) return @"原桌面设置无法保存，请先选用静态照片。";
-                backup[key] = @{@"path":current.path, @"options":data};
-            }
-            if (!desktop) {
-                visible = [[NSImage alloc] initWithContentsOfFile:backup[key][@"path"]];
-                options = SavedOptions(backup[key]);
-                if (!visible || !options) return @"无法完整保留原来的静态桌面。";
-            }
-            NSURL *frame = LockFrame(screen,day);
-            if (!frame) return @"锁屏图片生成失败，请检查素材和磁盘空间。";
-            [frames addObject:frame];
-        }
-        [next addObject:DesktopLayer(screen,visible,options,desktop)];
-    }
-    if (!lock && self.originals.count && ![self restoreConnected]) return @"当前显示器的原桌面恢复失败，请检查原图后再试。";
-    if (lock) {
-        self.originals = backup;
-        [self storeOriginals];
-        for (NSUInteger i=0;i<screens.count;i++) {
-            NSError *error = nil;
-            if (![ws setDesktopImageURL:frames[i] forScreen:screens[i]
-                 options:@{NSWorkspaceDesktopImageScalingKey:@(NSImageScaleProportionallyUpOrDown),
-                           NSWorkspaceDesktopImageAllowClippingKey:@NO} error:&error]) {
-                // An existing daily lock stays active on the other screens while this one retries.
-                if (!(self.runningSelection & LockContent)) [self restoreConnected];
-                return error.localizedDescription ?: @"系统未接受这张图片。";
-            }
+            NSString *error=[self applyLockForScreen:screen day:day showOriginal:!desktop];
+            if (error) failure=error;
         }
     }
-    for (NSWindow *w in self.layers) [w orderOut:nil];
-    self.layers = next;
-    for (NSWindow *w in next) [w orderFrontRegardless];
-    return nil;
+    for (NSString *key in disconnected) {
+        [self.layers[key] orderOut:nil]; [self.layers removeObjectForKey:key];
+    }
+    if (!lock && self.originals.count && ![self restoreConnected])
+        failure=@"原桌面还在恢复，稍后会再试。";
+    return failure;
 }
 - (NSInteger)selection {
     NSInteger selected=0;
@@ -497,18 +603,21 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
 - (NSString *)applySelection:(NSInteger)selection day:(NSString *)day {
     if (!IsEditionDay(day)) return DateRangeMessage;
     if (!NSScreen.screens.count) return @"请连接显示器后重试。";
-    NSImage *leaf = (selection & CalendarContent) ? LeafPicture(day) : nil;
-    if ((selection & CalendarContent) && !leaf) return @"未能读取今天的万年历。";
-    if (selection & (DesktopContent | LockContent)) {
-        NSString *error=[self applyWallpapers:selection day:day];
-        if (error) return error;
-    } else if ((self.layers.count || self.originals.count) && ![self restore]) {
+    NSString *error=nil;
+    if (selection & (DesktopContent | LockContent)) error=[self applyWallpapers:selection day:day];
+    else if ((self.layers.count || self.originals.count) && ![self restore]) {
         for (NSScreen *screen in NSScreen.screens)
-            if (self.originals[DisplayKey(screen)]) return @"请先还原之前使用的锁屏背景，再试一次。";
+            if (self.originals[DisplayKey(screen)]) error=@"原桌面还在恢复，稍后会再试。";
     }
-    if (leaf) [self showLeaf:leaf day:day];
-    else [self hideLeaf];
-    return nil;
+    if (selection & CalendarContent) {
+        if (![[(LeafView *)self.leafPanel.contentView sourceDay] isEqual:day] || !self.leafPanel.visible) {
+            NSImage *leaf=LeafPicture(day);
+            if (leaf) [self showLeaf:leaf day:day];
+            else error=@"暂时无法读取今天的万年历。";
+        }
+    } else [self hideLeaf];
+    [self updateDatePanels];
+    return error;
 }
 - (void)preview:(id)sender {
     NSInteger selection=self.selection;
@@ -533,8 +642,8 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     self.applyButton.enabled=selection==0 || available;
     if (!available) self.status.stringValue=DateRangeMessage;
     else if (!selection) self.status.stringValue=self.running?@"点「应用选择」会停止使用。":@"勾选想用的内容，再点「应用选择」。";
-    else if (selection & DesktopContent) self.status.stringValue=@"桌面壁纸右下角自带万年历，每天自动翻页。";
-    else if (selection & CalendarContent) self.status.stringValue=@"拖动万年历换位置，拖动一个角可以放大或缩小。松手后自动保存。";
+    else if (selection & DesktopContent) self.status.stringValue=@"点月历选日期，或点历页两侧的圆箭头翻一天。";
+    else if (selection & CalendarContent) self.status.stringValue=@"点圆箭头翻页，点「选日期」看月历。拖动历页换位置，拖四角可缩放。";
     else self.status.stringValue=@"勾选的内容会跟随电脑日期，每天自动更新。";
 }
 - (void)apply:(id)sender {
@@ -550,22 +659,23 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
         if ([alert runModal] != NSAlertFirstButtonReturn) return;
         [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"explained"];
     }
-    NSString *error = [self applySelection:selection day:day];
-    if (error) { self.status.stringValue=error; return; }
-    self.running=YES; self.runningSelection=selection; self.hasScreenRefresh=NO;
-    [self scheduleMidnight];
-    [self recordSubmissionForDay:day];
+    if (!IsEditionDay(day)) { self.status.stringValue=DateRangeMessage; return; }
+    self.running=YES; self.runningSelection=selection; self.hasScreenRefresh=YES; self.resubmitLock=YES;
+    self.lastDay=nil; self.unconfirmedLockDay=nil;
     NSUserDefaults *prefs=NSUserDefaults.standardUserDefaults;
     [prefs setInteger:selection forKey:@"selection"];
     BOOL resume=self.loginChoice.state==NSControlStateValueOn;
     BOOL saved=SetDailyLogin(resume);
+    self.loginSaveFailed=!saved;
     [prefs setBool:resume && saved forKey:@"resumeDaily"];
     [prefs setBool:resume forKey:@"loginChoice"];
     [prefs setBool:(selection & CalendarContent)!=0 forKey:@"leafShown"];
+    [self scheduleMidnight]; [self refresh:nil];
     if (!saved) self.status.stringValue=@"开机自动打开的设置没能保存。请从「应用程序」打开万年历，再试一次。";
 }
 - (void)stop:(id)sender {
-    self.running=NO; self.runningSelection=0; self.lastDay=nil; self.unconfirmedLockDay=nil;
+    [self clearDatePanels];
+    self.loginSaveFailed=NO; self.running=NO; self.runningSelection=0; self.lastDay=nil; self.unconfirmedLockDay=nil;
     [self.midnightTimer invalidate]; self.midnightTimer=nil;
     [self hideLeaf];
     NSUserDefaults *prefs=NSUserDefaults.standardUserDefaults;
@@ -579,20 +689,24 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     [self preview:nil];
     self.status.stringValue=[self restore] ? @"已停止使用。" : @"有静态桌面未能还原，请检查原图和显示器后重试。";
 }
-- (BOOL)lockMatchesDay:(NSString *)day managedOnly:(BOOL)managedOnly {
+- (BOOL)lockMatchesDay:(NSString *)day {
     NSArray<NSScreen *> *screens=NSScreen.screens;
     if (!screens.count) return NO;
     for (NSScreen *screen in screens) {
         NSURL *actual=[NSWorkspace.sharedWorkspace desktopImageURLForScreen:screen];
-        if (managedOnly && !IsOurFrame(actual)) continue;
         NSURL *expected=LockFrameURL(day,LockFrameSize(screen));
-        if (![actual.URLByResolvingSymlinksInPath.path isEqual:expected.URLByResolvingSymlinksInPath.path]) return NO;
+        if (![actual.URLByResolvingSymlinksInPath.path isEqual:expected.URLByResolvingSymlinksInPath.path] ||
+            ![expected checkResourceIsReachableAndReturnError:nil]) return NO;
     }
     return YES;
 }
+- (void)showUpdatedDay:(NSString *)day {
+    NSString *format=self.loginSaveFailed ? @"已按 %@ 更新。登录设置未保存，请把万年历放进「应用程序」后再打开一次。" : @"已按 %@ 更新。";
+    self.status.stringValue=[NSString stringWithFormat:format,day];
+}
 - (void)recordSubmissionForDay:(NSString *)day {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(verifyLock:) object:nil];
-    if ((self.runningSelection & LockContent) && ![self lockMatchesDay:day managedOnly:NO]) {
+    if ((self.runningSelection & LockContent) && ![self lockMatchesDay:day]) {
         self.unconfirmedLockDay=day;
         self.lastDay=nil;
         self.status.stringValue=[NSString stringWithFormat:@"正在等待系统更新 %@ 的锁屏。",day];
@@ -601,13 +715,13 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     }
     self.unconfirmedLockDay=nil;
     self.lastDay=day;
-    self.status.stringValue=[NSString stringWithFormat:@"已按 %@ 更新。",day];
+    [self showUpdatedDay:day];
 }
 - (void)verifyLock:(id)sender {
     NSString *day=self.unconfirmedLockDay;
-    if (self.running && [day isEqual:TodayKey()] && [self lockMatchesDay:day managedOnly:NO]) {
+    if (self.running && [day isEqual:TodayKey()] && [self lockMatchesDay:day]) {
         self.unconfirmedLockDay=nil; self.lastDay=day;
-        self.status.stringValue=[NSString stringWithFormat:@"已按 %@ 更新。",day];
+        [self showUpdatedDay:day];
     }
 }
 - (void)scheduleMidnight {
@@ -632,16 +746,18 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     if (![self.previewDay isEqual:day]) [self preview:nil];
     if (!self.running || self.uninstalling) return;
     if (!IsEditionDay(day)) {
+        [self clearDatePanels];
         if (self.layers.count || self.originals.count) [self restore];
         [self hideLeaf]; self.lastDay=nil; self.unconfirmedLockDay=nil; return;
     }
     if (!NSScreen.screens.count) return;
     if ([self.unconfirmedLockDay isEqual:day]) [self verifyLock:nil];
     if (!self.hasScreenRefresh && [self.lastDay isEqual:day] &&
-        (!(self.runningSelection & LockContent) || [self lockMatchesDay:day managedOnly:YES])) return;
+        (!(self.runningSelection & LockContent) || [self lockMatchesDay:day])) return;
     self.hasScreenRefresh=NO;
     NSString *error=[self applySelection:self.runningSelection day:day];
-    if (error) { self.hasScreenRefresh=YES; self.status.stringValue=error; }
+    self.resubmitLock=NO;
+    if (error) { self.lastDay=nil; self.unconfirmedLockDay=nil; self.hasScreenRefresh=YES; self.status.stringValue=error; }
     else [self recordSubmissionForDay:day];
 }
 - (void)screenChanged:(NSNotification *)note {
@@ -653,6 +769,9 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     if (!self.running) { if (self.originals.count) [self restore]; return; }
     if (!(self.runningSelection & LockContent) && self.originals.count) [self restoreConnected];
     self.hasScreenRefresh = YES;
+    if ([note.name isEqual:NSWorkspaceDidWakeNotification] || [note.name isEqual:NSWorkspaceScreensDidWakeNotification] ||
+        [note.name isEqual:NSWorkspaceSessionDidBecomeActiveNotification] || [note.name hasPrefix:@"com.apple.screenIs"])
+        self.resubmitLock=YES;
     if (![note.name isEqual:NSApplicationDidChangeScreenParametersNotification]) {
         [self scheduleMidnight];
         [self refresh:nil];
@@ -690,7 +809,7 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     [confirm addButtonWithTitle:@"卸载"];
     if ([confirm runModal] != NSAlertSecondButtonReturn) return;
     self.uninstalling = YES;
-    self.running = NO; self.runningSelection=0; self.unconfirmedLockDay=nil;
+    self.running = NO; self.runningSelection=0; self.unconfirmedLockDay=nil; [self clearDatePanels];
     [self.midnightTimer invalidate]; self.midnightTimer=nil;
     [NSUserDefaults.standardUserDefaults setInteger:0 forKey:@"selection"];
     [self hideLeaf]; [NSUserDefaults.standardUserDefaults setBool:NO forKey:@"leafShown"];
@@ -797,8 +916,7 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     BOOL dailyLogin = [args containsObject:@"--daily-login"];
     if (dailyLogin) {
         NSUserDefaults *prefs = NSUserDefaults.standardUserDefaults;
-        if (![prefs boolForKey:@"resumeDaily"] ||
-            (!IsEditionDay(TodayKey()) && ![prefs dictionaryForKey:SnapshotKey].count)) {
+        if (![prefs boolForKey:@"resumeDaily"]) {
             [NSApp terminate:nil]; return;
         }
         for (NSRunningApplication *copy in [NSRunningApplication runningApplicationsWithBundleIdentifier:NSBundle.mainBundle.bundleIdentifier]) {
@@ -821,8 +939,11 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     [prefs removeObjectForKey:@"desktopCalendarDefaultSet"];
     [prefs removeObjectForKey:@"mode"];
     [prefs removeObjectForKey:@"calendarDate"];
-    // Refresh an existing opt-in after the application bundle has been renamed.
-    if (!dailyLogin && [NSUserDefaults.standardUserDefaults boolForKey:@"resumeDaily"]) SetDailyLogin(YES);
+    // A prior run from a DMG can have a saved request but no working login item.
+    if (!dailyLogin && self.selection && ([prefs boolForKey:@"loginChoice"] || [prefs boolForKey:@"resumeDaily"])) {
+        self.loginSaveFailed=!SetDailyLogin(YES);
+        [prefs setBool:!self.loginSaveFailed forKey:@"resumeDaily"];
+    }
     self.originals=[[NSUserDefaults.standardUserDefaults dictionaryForKey:SnapshotKey] mutableCopy] ?: [NSMutableDictionary dictionary];
     NSInteger selection=self.selection;
     if (self.originals.count && !(selection & LockContent)) [self restore];
@@ -836,11 +957,13 @@ static NSDictionary *SavedOptions(NSDictionary *record) {
     NSTimer *check=[NSTimer timerWithTimeInterval:15 target:self selector:@selector(refresh:) userInfo:nil repeats:YES];
     [NSRunLoop.mainRunLoop addTimer:check forMode:NSRunLoopCommonModes];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(screenChanged:) name:NSApplicationDidChangeScreenParametersNotification object:nil];
+    for(NSString *name in @[NSWindowDidMoveNotification,NSWindowDidResizeNotification])
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(leafFrameChanged:) name:name object:nil];
     NSNotificationCenter *workspace=NSWorkspace.sharedWorkspace.notificationCenter;
     for (NSNotificationName name in @[NSWorkspaceDidWakeNotification, NSWorkspaceScreensDidWakeNotification,
                                       NSWorkspaceSessionDidBecomeActiveNotification])
         [workspace addObserver:self selector:@selector(screenChanged:) name:name object:nil];
-    [workspace addObserver:self selector:@selector(refresh:) name:NSWorkspaceActiveSpaceDidChangeNotification object:nil];
+    [workspace addObserver:self selector:@selector(screenChanged:) name:NSWorkspaceActiveSpaceDidChangeNotification object:nil];
     // Lock/unlock broadcasts are additional hints; midnight, wake and verification work independently.
     for (NSString *name in @[@"com.apple.screenIsLocked",@"com.apple.screenIsUnlocked"])
         [NSDistributedNotificationCenter.defaultCenter addObserver:self selector:@selector(lockStateChanged:) name:name
