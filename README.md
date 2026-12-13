@@ -7,17 +7,23 @@
 | 使用设备 | 历页范围 | 下载 |
 | --- | --- | --- |
 | Mac，macOS 11 或更高版本，Intel 和 Apple 芯片通用 | 2026 年 12 月及 2027 年全年 | [Mac 完整版 v0.5.18 · DMG](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.18/bubu-calendar-2027-macos-v0.5.18.dmg) |
-| Windows 7 或更高版本，安装时自动选择 x86、x64 或 ARM64 | 2026 年 12 月 | [Windows 安装版 v0.5.11 · EXE](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2026.12-v0.5.11/bubu-calendar-2026-12-windows-v0.5.11.exe) |
-| Windows，解压到自己的文件夹或 U 盘使用 | 2026 年 12 月 | [Windows 便携版 v0.5.11 · ZIP](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2026.12-v0.5.11/bubu-calendar-2026-12-windows-portable-v0.5.11.zip) |
+| Windows 7 或更高版本，自动选择 x86、x64 或 ARM64 | 2026 年 12 月及 2027 年全年 | [Windows 安装版 v0.5.17 · EXE](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.17/bubu-calendar-2027-windows-v0.5.17.exe) |
+| Windows，解压到自己的文件夹或 U 盘使用 | 2026 年 12 月及 2027 年全年 | [Windows 便携版 v0.5.17 · ZIP](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.17/bubu-calendar-2027-windows-portable-v0.5.17.zip) |
 
 **Mac v0.5.18** 修复了部分 Mac 勾选「锁屏」后仍显示原墙纸的问题，支持更多系统默认墙纸和动态墙纸。[查看锁屏修复说明与安装包校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18)
 
-Mac 版的 2026 年 12 月历页免费。首次查看 2027 年历页时，请联网输入邀请码。激活后可离线使用，同一台 Mac 从已正式激活的 v0.5.17 更新时无需换码。上述两个 Windows 下载仍为十二月版 v0.5.11。
+**Windows v0.5.17** 两个版本选一个即可。已安装旧版的用户可以直接更新。想从自己的文件夹或 U 盘运行，请选便携版。[查看 Windows 更新方法与文件校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.17)
+
+## 邀请码怎么用
+
+以上三个包都可免费查看 2026 年 12 月。首次查看 2027 年任意一天时，联网输入邀请码，激活后可离线使用。想提前激活，打开「独立万年历」，点「选日期」和中间的年月，选 2027 年任意一天。激活后点「回到今天」即可。
+
+每个邀请码可绑定一台 Mac 或 Windows 电脑。同一台电脑更新软件无需换码。同一 Windows 账户下，安装版和便携版共用本机授权。把便携版复制到其他电脑不会转移授权。
 
 ## 怎么翻页
 
 - 选「桌面」时，点右下历页两侧的圆箭头，可以看前一天或后一天。点薄荷便笺月历上的日期，可以直接跳到那一天。实心绿圈标记今天，空心绿圈标记正在查看的其他日期。
-- 选「独立万年历」时，点圆箭头逐日翻看，或点「选日期」打开月历。Mac v0.5.18 可以点月历两侧的箭头切换月份，或点中间的年月直接跳月。拖动纸面可移动历页，拖动四角可等比缩放。
+- 选「独立万年历」时，点圆箭头逐日翻看，或点「选日期」打开月历。可以点月历两侧的箭头切换月份，或点中间的年月直接跳月。拖动纸面可移动历页，拖动四角可等比缩放。
 - 点「回到今天」即可恢复当天。跨过午夜或隔天唤醒电脑，历页会跟随本地日期更新。手动翻看时，锁屏继续显示电脑当天的内容。
 
 ## 安装与使用
@@ -26,9 +32,9 @@ Mac 版的 2026 年 12 月历页免费。首次查看 2027 年历页时，请联
 
 **Mac 锁屏检查**　保留当前墙纸，勾选「锁屏」并点「应用选择」。首次出现提示时点「开始使用」。保持万年历运行，按 **Control + Command + Q** 查看刚锁住时的画面。只选锁屏时，动态墙纸暂时显示为静态图。若应用持续提示无法读取原墙纸，可在系统设置中选择一张本地照片后再试。
 
-**Windows 安装版**　退出正在运行的旧版，双击 EXE 完成安装。Windows 7 的锁屏功能会请求管理员确认。ARM64 电脑需运行支持该架构的 Windows。
+**Windows 安装版 v0.5.17**　双击 EXE，按提示安装或更新，安装程序会自动替换已安装的旧版。Windows 7 更换锁屏时会请求管理员确认。ARM64 电脑需运行支持该架构的 Windows。
 
-**Windows 便携版**　先解压整个 ZIP，再双击文件夹里的「卜卜万年历.exe」。使用期间保留同目录的 bin 和 art 文件夹。
+**Windows 便携版 v0.5.17**　先完整解压 ZIP，再双击「卜卜万年历.exe」。请保留同目录的 bin 和 art 文件夹。更新时先从系统托盘退出万年历，再解压到原来的位置，替换同名文件，保留「便携设置.ini」。
 
 打开设置，勾选「桌面」「锁屏」或「独立万年历」，再点「应用选择」。选桌面后历页固定在壁纸右下角，锁屏可以单独勾选，四款锁屏图按日轮换。希望开机后自动换图，可以勾选「开机后自动打开万年历」。
 
@@ -36,4 +42,4 @@ Mac 版的 2026 年 12 月历页免费。首次查看 2027 年历页时，请联
 
 ![12 月 9 日的薄荷便笺桌面](previews/desktop-2026-12.jpg)
 
-[Mac v0.5.18 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18) · [十二月版 v0.5.11 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2026.12-v0.5.11) · [十二月版源码构建说明](mac/README.md) · [更新记录](CHANGELOG.md) · [卜卜电子工具总目录](https://github.com/Jingjing-nx/bubu-tools)
+[Mac v0.5.18 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18) · [Windows v0.5.17 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.17) · [十二月版 v0.5.11 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2026.12-v0.5.11) · [十二月版源码构建说明](mac/README.md) · [更新记录](CHANGELOG.md) · [卜卜电子工具总目录](https://github.com/Jingjing-nx/bubu-tools)

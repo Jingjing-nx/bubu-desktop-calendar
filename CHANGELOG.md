@@ -1,5 +1,16 @@
 # 更新记录
 
+## 2026 年 12 月 13 日 · Windows 安装版与便携版 v0.5.17（2027 版）
+
+两个版本都包含 2026 年 12 月免费历页和 2027 全年历页。第一次查看 2027 年的日期时，联网输入邀请码，之后可离线使用。桌面、锁屏和独立万年历均按电脑日期更新，独立万年历支持翻月和直接跳月。
+
+- 安装版可直接更新已安装的旧版，保留显示选择和开机设置。
+- 便携版可从自己的文件夹或 U 盘运行，无需写入 Program Files。更新前先退出，再将新版解压到原位置，保留「便携设置.ini」。
+- 同一台电脑、同一 Windows 账户下，两种版本共用授权。复制文件夹不会转移授权。
+- 两个包均包含 x86、x64 和 ARM64 程序。已核对包内版本、正式激活配置和 365 天素材，并在 Wine x64 环境测试了激活及离线使用。尚未在原生 Windows 上实测。
+
+[Windows 安装版 v0.5.17](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.17/bubu-calendar-2027-windows-v0.5.17.exe) · [Windows 便携版 v0.5.17](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.17/bubu-calendar-2027-windows-portable-v0.5.17.zip) · [Windows 发布说明和校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.17)
+
 ## 2026 年 12 月 13 日 · Mac 完整版 v0.5.18（2027 版）
 
 修复部分 Mac 勾选「锁屏」后仍显示原墙纸的问题。旧版无法识别部分系统默认墙纸的文件链接和带多张图片的 HEIC 墙纸，会跳过换图。新版可直接读取这些墙纸，用户可以先保留自己的背景试用。
@@ -8,7 +19,7 @@
 - 多台显示器分别保存原墙纸和显示设置。某一屏暂时读不到图片时，其他屏幕仍可换图。应用会提示受影响的屏幕并自动重试。停止使用或正常退出时尝试还原各屏幕的原设置。
 - 本次更新用于登录后的日常锁屏。部分视频墙纸仍可能需要改用本地图片。已验证系统自带墙纸读取，并通过双屏模拟、跨日、唤醒和升级回退测试。
 
-Mac v0.5.18 包含免费的 2026 年 12 月和需要邀请码的 2027 年全年历页。可直接更新并保留 v0.5.17 的正式激活状态。Windows 下载保持 v0.5.11。
+Mac v0.5.18 包含免费的 2026 年 12 月和需要邀请码的 2027 年全年历页。可直接更新并保留 v0.5.17 的正式激活状态。该次锁屏修复仅适用于 Mac。
 
 [下载 Mac v0.5.18](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.18/bubu-calendar-2027-macos-v0.5.18.dmg) · [更新步骤和锁屏检查方法](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18)
 
