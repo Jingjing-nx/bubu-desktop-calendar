@@ -1,5 +1,16 @@
 # 更新记录
 
+## 2026 年 12 月 14 日 · Windows 安装版与便携版 v0.5.19（2027 版）
+
+修复了部分电脑提示「找不到 ModernLock.exe」的问题。此前桌面能正常更新，但锁屏组件缺失或无法启动时，锁屏会一直显示原图。
+
+- Windows 8 及以上由主程序直接更换锁屏。安装版会清理旧组件，即使旧文件已经丢失，也能直接覆盖更新。Windows 7 保留原有的锁屏组件和管理员确认步骤。
+- 如果系统不允许换图、锁屏功能暂不可用或操作超时，设置窗口会显示提示和错误码。勾选「锁屏」并点「应用选择」后，可按 **Win + L** 检查。
+- 两个包保留 2026 年 12 月免费历页、2027 年全年历页和原邀请码授权。同一台电脑更新不用换码。
+- 已在 Wine x64 环境验证旧组件缺失时的覆盖安装、锁屏图生成和桌面独立更新。原生 Windows 的实际锁屏显示仍待实机确认。
+
+[Windows 安装版 v0.5.19](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.19/bubu-calendar-2027-windows-v0.5.19.exe) · [Windows 便携版 v0.5.19](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.19/bubu-calendar-2027-windows-portable-v0.5.19.zip) · [Windows v0.5.19 发布说明和校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.19)
+
 ## 2026 年 12 月 13 日 · Windows 安装版与便携版 v0.5.17（2027 版）
 
 两个版本都包含 2026 年 12 月免费历页和 2027 全年历页。第一次查看 2027 年的日期时，联网输入邀请码，之后可离线使用。桌面、锁屏和独立万年历均按电脑日期更新，独立万年历支持翻月和直接跳月。

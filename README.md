@@ -7,12 +7,12 @@
 | 使用设备 | 历页范围 | 下载 |
 | --- | --- | --- |
 | Mac，macOS 11 或更高版本，Intel 和 Apple 芯片通用 | 2026 年 12 月及 2027 年全年 | [Mac 完整版 v0.5.18 · DMG](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.18/bubu-calendar-2027-macos-v0.5.18.dmg) |
-| Windows 7 或更高版本，自动选择 x86、x64 或 ARM64 | 2026 年 12 月及 2027 年全年 | [Windows 安装版 v0.5.17 · EXE](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.17/bubu-calendar-2027-windows-v0.5.17.exe) |
-| Windows，解压到自己的文件夹或 U 盘使用 | 2026 年 12 月及 2027 年全年 | [Windows 便携版 v0.5.17 · ZIP](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.17/bubu-calendar-2027-windows-portable-v0.5.17.zip) |
+| Windows 7 或更高版本，自动选择 x86、x64 或 ARM64 | 2026 年 12 月及 2027 年全年 | [Windows 安装版 v0.5.19 · EXE](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.19/bubu-calendar-2027-windows-v0.5.19.exe) |
+| Windows，解压到自己的文件夹或 U 盘使用 | 2026 年 12 月及 2027 年全年 | [Windows 便携版 v0.5.19 · ZIP](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.19/bubu-calendar-2027-windows-portable-v0.5.19.zip) |
 
 **Mac v0.5.18** 修复了部分 Mac 勾选「锁屏」后仍显示原墙纸的问题，支持更多系统默认墙纸和动态墙纸。[查看锁屏修复说明与安装包校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18)
 
-**Windows v0.5.17** 两个版本选一个即可。已安装旧版的用户可以直接更新。想从自己的文件夹或 U 盘运行，请选便携版。[查看 Windows 更新方法与文件校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.17)
+**Windows v0.5.19** 修复了部分电脑提示「找不到 ModernLock.exe」、桌面正常但锁屏无法更换的问题。安装版和便携版任选一个，使用原邀请码即可。[查看修复说明和文件校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.19)
 
 ## 邀请码怎么用
 
@@ -32,9 +32,11 @@
 
 **Mac 锁屏检查**　保留当前墙纸，勾选「锁屏」并点「应用选择」。首次出现提示时点「开始使用」。保持万年历运行，按 **Control + Command + Q** 查看刚锁住时的画面。只选锁屏时，动态墙纸暂时显示为静态图。若应用持续提示无法读取原墙纸，可在系统设置中选择一张本地照片后再试。
 
-**Windows 安装版 v0.5.17**　双击 EXE，按提示安装或更新，安装程序会自动替换已安装的旧版。Windows 7 更换锁屏时会请求管理员确认。ARM64 电脑需运行支持该架构的 Windows。
+**Windows 安装版 v0.5.19**　从任务栏右下角的托盘图标退出旧版，双击 EXE 覆盖安装。即使旧版缺少 `ModernLock.exe`，也无需先卸载或单独下载该文件。Windows 7 更换锁屏时会请求管理员确认。ARM64 电脑需运行支持该架构的 Windows。
 
-**Windows 便携版 v0.5.17**　先完整解压 ZIP，再双击「卜卜万年历.exe」。请保留同目录的 bin 和 art 文件夹。更新时先从系统托盘退出万年历，再解压到原来的位置，替换同名文件，保留「便携设置.ini」。
+**Windows 便携版 v0.5.19**　退出旧版，将 ZIP 完整解压到新文件夹，双击「卜卜万年历.exe」。请保留同目录的 `bin` 和 `art` 文件夹。需要沿用原来的选择时，启动前把旧版的「便携设置.ini」复制到新文件夹。
+
+**Windows 锁屏检查**　勾选「锁屏」并点「应用选择」，等更新完成后按 **Win + L** 查看当天的锁屏图。如果没有更换，请记录设置窗口的提示、错误码和 Windows 版本。
 
 打开设置，勾选「桌面」「锁屏」或「独立万年历」，再点「应用选择」。选桌面后历页固定在壁纸右下角，锁屏可以单独勾选，四款锁屏图按日轮换。希望开机后自动换图，可以勾选「开机后自动打开万年历」。
 
@@ -42,4 +44,4 @@
 
 ![12 月 9 日的薄荷便笺桌面](previews/desktop-2026-12.jpg)
 
-[Mac v0.5.18 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18) · [Windows v0.5.17 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.17) · [十二月版 v0.5.11 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2026.12-v0.5.11) · [十二月版源码构建说明](mac/README.md) · [更新记录](CHANGELOG.md) · [卜卜电子工具总目录](https://github.com/Jingjing-nx/bubu-tools)
+[Mac v0.5.18 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18) · [Windows v0.5.19 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.19) · [十二月版 v0.5.11 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2026.12-v0.5.11) · [十二月版源码构建说明](mac/README.md) · [更新记录](CHANGELOG.md) · [卜卜电子工具总目录](https://github.com/Jingjing-nx/bubu-tools)
