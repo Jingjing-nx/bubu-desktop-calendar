@@ -1,5 +1,19 @@
 # 更新记录
 
+## 2026 年 12 月 15 日 · Windows 安装版与便携版 v0.5.20（2027 版）
+
+这次修复了独立万年历的三个问题。
+
+- **勾选后看不到历页。** 窗口被隐藏、跑到屏幕外或被桌面图标遮住时，万年历会尝试恢复显示，必要时重新打开历页。断开外接显示器后，历页可以回到主屏幕。
+- **跨日后还显示昨天。** 过了午夜、电脑唤醒、解锁或系统日期改变时，程序会重新核对日期，避免旧任务把今天的历页换回昨天。同一天手动翻看的日期仍会保留。
+- **历页已更新，窗口仍提示重试。** 程序会在确认历页显示后清除过期提示。桌面、锁屏、独立万年历分别重试，读图、打开窗口、定位和绘制失败会有对应提示。
+
+安装版可退出旧版后直接覆盖安装。便携版请完整解压到新文件夹，启动前可复制原来的「便携设置.ini」以保留设置。两个版本仍包含 2026 年 12 月免费历页和 2027 年全年历页，同一台电脑更新无需更换邀请码。
+
+已在 Wine x64 测试环境验证覆盖升级、窗口恢复、模拟跨日和翻页，原生 Windows 仍待实机复测。
+
+[Windows 安装版 v0.5.20](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.20/bubu-calendar-2027-windows-v0.5.20.exe) · [Windows 便携版 v0.5.20](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.20/bubu-calendar-2027-windows-portable-v0.5.20.zip) · [Windows v0.5.20 发布说明和校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.20)
+
 ## 2026 年 12 月 14 日 · Windows 安装版与便携版 v0.5.19（2027 版）
 
 修复了部分电脑提示「找不到 ModernLock.exe」的问题。此前桌面能正常更新，但锁屏组件缺失或无法启动时，锁屏会一直显示原图。
