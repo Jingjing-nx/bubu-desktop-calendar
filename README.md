@@ -6,11 +6,11 @@
 
 | 使用设备 | 历页范围 | 下载 |
 | --- | --- | --- |
-| Mac，macOS 11 或更高版本，Intel 和 Apple 芯片通用 | 2026 年 12 月及 2027 年全年 | [Mac 完整版 v0.5.18 · DMG](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.18/bubu-calendar-2027-macos-v0.5.18.dmg) |
+| Mac，macOS 11 或更高版本，Intel 和 Apple 芯片通用 | 2026 年 12 月及 2027 年全年 | [Mac 完整版 v0.5.21 · DMG](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.21/bubu-calendar-2027-macos-v0.5.21.dmg) |
 | Windows 7 或更高版本，自动选择 x86、x64 或 ARM64 | 2026 年 12 月及 2027 年全年 | [Windows 安装版 v0.5.20 · EXE](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.20/bubu-calendar-2027-windows-v0.5.20.exe) |
 | Windows，解压到自己的文件夹或 U 盘使用 | 2026 年 12 月及 2027 年全年 | [Windows 便携版 v0.5.20 · ZIP](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.20/bubu-calendar-2027-windows-portable-v0.5.20.zip) |
 
-**Mac v0.5.18** 修复了部分 Mac 勾选「锁屏」后仍显示原墙纸的问题，支持更多系统默认墙纸和动态墙纸。[查看锁屏修复说明与安装包校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18)
+**Mac v0.5.21** 修复了独立万年历消失、解锁后日期更新延迟和更新提示不准的问题。图片恢复后，设置预览也会一起更新。已安装旧版可直接更新，原邀请码继续有效。[查看 Mac v0.5.21 修复说明和校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.21)
 
 **Windows v0.5.20** 修复了独立万年历不显示、跨日后仍停在昨天、历页已更新却一直提示重试的问题。安装版和便携版任选一个，原邀请码继续有效。[查看 Windows v0.5.20 修复说明和文件校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.20)
 
@@ -28,7 +28,9 @@
 
 ## 安装与使用
 
-**Mac 完整版 v0.5.18**　打开 DMG，双击「安装或更新卜卜万年历（2027版）」，点「安装」或「更新」。无需先卸载。安装包仅做了本机签名，未经 Apple 公证。
+**Mac 完整版 v0.5.21**　打开 DMG，双击「安装或更新卜卜万年历（2027版）」，点「安装」或「更新」。无需先卸载。安装包仅做了本机签名，未经 Apple 公证。
+
+**Mac 独立万年历检查**　只勾选「独立万年历」，点「应用选择」，再收起其他窗口查看桌面。程序会在解锁和唤醒时核对日期，并定期检查历页是否仍在屏幕内。当天手动翻看的日期会保留，跨日后回到今天。
 
 **Mac 锁屏检查**　保留当前墙纸，勾选「锁屏」并点「应用选择」。首次出现提示时点「开始使用」。保持万年历运行，按 **Control + Command + Q** 查看刚锁住时的画面。只选锁屏时，动态墙纸暂时显示为静态图。若应用持续提示无法读取原墙纸，可在系统设置中选择一张本地照片后再试。
 
@@ -46,4 +48,4 @@
 
 ![12 月 9 日的薄荷便笺桌面](previews/desktop-2026-12.jpg)
 
-[Mac v0.5.18 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.18) · [Windows v0.5.20 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.20) · [十二月版 v0.5.11 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2026.12-v0.5.11) · [十二月版源码构建说明](mac/README.md) · [更新记录](CHANGELOG.md) · [卜卜电子工具总目录](https://github.com/Jingjing-nx/bubu-tools)
+[Mac v0.5.21 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.21) · [Windows v0.5.20 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.20) · [十二月版 v0.5.11 发布说明](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2026.12-v0.5.11) · [十二月版源码构建说明](mac/README.md) · [更新记录](CHANGELOG.md) · [卜卜电子工具总目录](https://github.com/Jingjing-nx/bubu-tools)
