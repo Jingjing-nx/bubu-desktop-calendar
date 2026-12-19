@@ -1,5 +1,17 @@
 # 更新记录
 
+## 2026 年 12 月 19 日 · Mac 和 Windows v0.5.24（2027 版）
+
+三个版本都新增了「检查更新」。旧版用户请先手动安装一次 v0.5.24。今后可以在设置窗口右上角或菜单里查看适合自己的新版。只有指定的版本才会弹出提醒，本次 v0.5.24 仅供手动下载。
+
+- **按需提醒**　程序运行时约每 24 小时联网检查一次。点「稍后提醒」可暂停这一版的提醒 24 小时，点「跳过此版本」可关闭这一版的自动提醒，之后仍可手动检查。
+- **点击更新**　点「立即更新」后才会下载。Mac、Windows 安装版和便携版各自匹配对应的文件，更新完成后自动重新打开。便携版仍在原目录运行。
+- **下载与校验**　程序会重新核对更新清单，并检查文件大小、SHA-256 和版本。下载过程中可以取消，网络中断或校验失败时保留当前版本。检查更新时不发送设备编号或邀请码。
+
+正常覆盖升级保留原有设置和同一台电脑上的有效授权。2026 年 12 月免费，2027 年全年激活后可离线使用。
+
+[Mac 完整版 v0.5.24（DMG）](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.24/bubu-calendar-2027-macos-v0.5.24.dmg) · [Windows 安装版 v0.5.24（EXE）](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.24/bubu-calendar-2027-windows-v0.5.24.exe) · [Windows 便携版 v0.5.24（ZIP）](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/download/2027-v0.5.24/bubu-calendar-2027-windows-portable-v0.5.24.zip) · [v0.5.24 安装说明与校验值](https://github.com/Jingjing-nx/bubu-desktop-calendar/releases/tag/2027-v0.5.24)
+
 ## 2026 年 12 月 19 日 · Windows 安装版与便携版 v0.5.23（2027 版）
 
 - 开机、唤醒或桌面刷新后，如果独立万年历暂时无法显示，程序会保留已读取的历页并重新检查窗口位置。恢复后会清除对应的重试提示，同一天手动翻看的日期会尽量保留。
