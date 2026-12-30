@@ -1,6 +1,7 @@
-d26dc8b6a022cb1d7af554566a527fc32639a7acdb095ac5077b0cfb0709a47dfc75baff19bdc8b1445420085df0e61e8862104a8a2c090f028944be26d13cfe
-BUBU-2027-UPDATE-1|1798647424721
+e83c244bd4fb8c75bbffe950b6647683118b41eaf00785d197d14d61ae87d9925eaccbeff608a4a77fd0eb4416fff3f4f509c09532854aba7b67acde6a1edde8
+BUBU-2027-UPDATE-1|1798647439370
 windows-portable|manual|0.5.24|431078493|bbd156d375c226d9fb1fc216146c960b0269a03c2d7c28b750a3b2c746549022|新增应用内检查更新，升级后保留设置和有效授权。|
-windows|manual|0.5.27|420574713|c4397f77d6afeaed4d1610bffe8d5d450ea8ae6c002ff3c5d01ca91319b3be21|新增待办提醒。点独立万年历右下角的「记事」，写下待办，设置时间，到点卜卜会提醒你。|
 macos|manual|0.5.27|430917905|4a699e6d2f467892ff496fda7a998318fe42bd4daf23ae2960bfcfe0223548d8|新增待办提醒。点独立万年历右下角的「记事」，写下待办，设置时间，到点卜卜会提醒你。|
 macos|recommended|0.5.27|430917905|4a699e6d2f467892ff496fda7a998318fe42bd4daf23ae2960bfcfe0223548d8|新增待办提醒。点独立万年历右下角的「记事」，写下待办，设置时间，到点卜卜会提醒你。|
+windows|manual|0.5.27|420574713|c4397f77d6afeaed4d1610bffe8d5d450ea8ae6c002ff3c5d01ca91319b3be21|新增待办提醒。点独立万年历右下角的「记事」，写下待办，设置时间，到点卜卜会提醒你。|
+windows|recommended|0.5.27|420574713|c4397f77d6afeaed4d1610bffe8d5d450ea8ae6c002ff3c5d01ca91319b3be21|新增待办提醒。点独立万年历右下角的「记事」，写下待办，设置时间，到点卜卜会提醒你。|
