@@ -1,7 +1,7 @@
-0419b582e687d5d611e7e5b28ff74e3ff110196b2606719e817582992adf55ee10f1b04f4b0ad1a05a20a223a57fa1eadc49cd48683b1370e732ff61b48e4b66
-BUBU-2027-UPDATE-1|1798711129919
+0cc77f378b5dda638f18ce978905912dbe2d91a73211a35daad2ae19b68b292154b7b287aa25b8abf343a7db4e9afaffbfe8efceb39e450f896f1ab52b30c196
+BUBU-2027-UPDATE-1|1798711144694
 windows-portable|manual|0.5.24|431078493|bbd156d375c226d9fb1fc216146c960b0269a03c2d7c28b750a3b2c746549022|新增应用内检查更新，升级后保留设置和有效授权。|
-macos|manual|0.5.29|431821591|04a4709f10334960d29417be2528d63c55acd72cf0dcaa21ee9de22b17be70e9|桌面壁纸也能记待办了。点历页右下角的「记事」，用卜卜打字机设提醒。|
-macos|recommended|0.5.27|430917905|4a699e6d2f467892ff496fda7a998318fe42bd4daf23ae2960bfcfe0223548d8|新增待办提醒。点独立万年历右下角的「记事」，写下待办，设置时间，到点卜卜会提醒你。|
 windows|manual|0.5.29|420983950|4eb76c9fe0fc14618359a812468fb3312ac95a460c6c2b9b351269bdfab18378|桌面壁纸也能记待办了。点历页右下角的「记事」，用卜卜打字机设提醒。|
 windows|recommended|0.5.27|420574713|c4397f77d6afeaed4d1610bffe8d5d450ea8ae6c002ff3c5d01ca91319b3be21|新增待办提醒。点独立万年历右下角的「记事」，写下待办，设置时间，到点卜卜会提醒你。|
+macos|manual|0.5.29|431821591|04a4709f10334960d29417be2528d63c55acd72cf0dcaa21ee9de22b17be70e9|桌面壁纸也能记待办了。点历页右下角的「记事」，用卜卜打字机设提醒。|
+macos|recommended|0.5.29|431821591|04a4709f10334960d29417be2528d63c55acd72cf0dcaa21ee9de22b17be70e9|桌面壁纸也能记待办了。点历页右下角的「记事」，用卜卜打字机设提醒。|
